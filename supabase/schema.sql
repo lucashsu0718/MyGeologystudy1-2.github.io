@@ -39,12 +39,17 @@ create table if not exists public.events (
 create index if not exists events_event_date_idx on public.events (event_date desc);
 create index if not exists events_category_idx   on public.events (category);
 
--- Taiwan lens (added 2026-12): how much each event matters to Taiwan (0-10), and how.
--- 台灣視角（2026-12 新增）：每則事件與台灣的關聯程度（0-10）及影響。
+-- Taiwan lens and source checking (added 2026-12)
+-- 台灣視角與查證紀錄（2026-12 新增）
+--   taiwan_relevance  how much the event matters to Taiwan, 0-10 / 與台灣的關聯程度
+--   verification      official | verified | single-source / 查證狀態
+--   sources           confirming sources: [{"name": ..., "url": ...}] / 佐證來源
 alter table public.events
   add column if not exists taiwan_relevance  smallint check (taiwan_relevance between 0 and 10),
   add column if not exists taiwan_impact_en  text,
-  add column if not exists taiwan_impact_zh  text;
+  add column if not exists taiwan_impact_zh  text,
+  add column if not exists verification      text,
+  add column if not exists sources           jsonb not null default '[]'::jsonb;
 
 -- 2-4. entities mentioned in each event (canonical English names)
 create table if not exists public.people (

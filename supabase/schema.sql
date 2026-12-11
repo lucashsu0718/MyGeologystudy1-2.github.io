@@ -26,7 +26,7 @@ create table if not exists public.events (
   source_name        text,
   url                text        not null unique,
   event_date         date        not null,
-  category           text,       -- ai | semiconductors | geopolitics | economy | leaders
+  category           text,       -- ai | semiconductors | geopolitics | economy | leaders | taiwan
   impact_score       smallint    check (impact_score between 1 and 10),
   summary_en         text,
   summary_zh         text,
@@ -38,6 +38,13 @@ create table if not exists public.events (
 );
 create index if not exists events_event_date_idx on public.events (event_date desc);
 create index if not exists events_category_idx   on public.events (category);
+
+-- Taiwan lens (added 2026-12): how much each event matters to Taiwan (0-10), and how.
+-- 台灣視角（2026-12 新增）：每則事件與台灣的關聯程度（0-10）及影響。
+alter table public.events
+  add column if not exists taiwan_relevance  smallint check (taiwan_relevance between 0 and 10),
+  add column if not exists taiwan_impact_en  text,
+  add column if not exists taiwan_impact_zh  text;
 
 -- 2-4. entities mentioned in each event (canonical English names)
 create table if not exists public.people (
@@ -102,7 +109,7 @@ create index if not exists event_correlations_past_idx on public.event_correlati
 -- 7. domain_status — one row per domain per day
 create table if not exists public.domain_status (
   id                bigint generated always as identity primary key,
-  domain            text        not null,   -- ai | semiconductors | geopolitics | economy
+  domain            text        not null,   -- ai | semiconductors | geopolitics | economy | taiwan
   status_date       date        not null,
   risk_level        smallint    check (risk_level between 1 and 10),
   current_state_en  text,

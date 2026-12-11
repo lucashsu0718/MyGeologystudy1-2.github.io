@@ -10,7 +10,7 @@
 --
 -- Access model / 權限設計:
 --   The daily agent uses the PUBLISHABLE (anon) key. It may read, insert
---   and update these 8 tables, but it can never delete rows or change the
+--   and update these 9 tables, but it can never delete rows or change the
 --   schema. The Security Advisor may warn that anon policies are permissive;
 --   that is intended — the key is kept as a network secret, not published.
 --   排程使用 publishable（anon）金鑰：可讀、新增、更新，不能刪除、不能改結構。
@@ -127,6 +127,18 @@ create table if not exists public.trends (
   updated_at      timestamptz not null default now()
 );
 
+-- 9. briefings — the full daily briefing and whether the email went out.
+--    Keeps every briefing even if Gmail fails, so a silent delivery failure is visible next day.
+create table if not exists public.briefings (
+  id               bigint generated always as identity primary key,
+  briefing_date    date        not null unique,
+  subject          text        not null,
+  body             text        not null,
+  email_status     text,       -- drafted | sent | failed: <reason>
+  pipeline_status  text,
+  created_at       timestamptz not null default now()
+);
+
 -- record_trend: insert a trend, or bump its frequency at most once per day
 create or replace function public.record_trend(
   p_trend_key       text,
@@ -164,7 +176,8 @@ declare
   t text;
 begin
   foreach t in array array['events', 'people', 'companies', 'countries',
-                           'leader_activities', 'event_correlations', 'domain_status', 'trends'] loop
+                           'leader_activities', 'event_correlations', 'domain_status', 'trends',
+                           'briefings'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on table public.%I from anon, authenticated', t);
     execute format('grant select, insert, update on table public.%I to anon', t);
